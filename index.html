@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My money</title>
+<meta name="description" content="Personal money tracker that works offline. Data stays on this device.">
+<meta name="theme-color" content="#141210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My money">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#f1ede7);--mute:light-dark(#6b655d,#a39b90);--line:light-dark(#d6d1ca,#35302b);--acc:#c8371e;--good:light-dark(#2f6b3a,#8fd19b);--sav:light-dark(#1f4f8a,#8fb8ee);--warn:#d98a1c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:800}h2{font-size:21px;margin-bottom:10px}h3{font-size:16px;margin:14px 0 6px}
+section,.card{background:var(--panel);border-radius:14px;padding:16px;margin-top:12px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+textarea{padding:10px;min-height:120px}
+.mute{color:var(--mute);font-size:14px}.r{text-align:end}.b{font-weight:800}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.pri{background:var(--acc);color:#fff;font-weight:800}
+.full{width:100%;margin-top:10px}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ink)}
+.list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}.list>div:first-child{border-top:0}
+.in{color:var(--good)}.tr{color:var(--sav)}.over{color:var(--acc)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+header h1{font-size:30px}
+#gear{background:var(--panel);font-size:14px;font-weight:700}
+</style>
+<header><h1>My money</h1><button id="gear">Settings</button></header>
+
+<!-- HOME -->
+<style>
+.hero{background:var(--ink);color:var(--bg);border-radius:14px;padding:18px;margin-top:8px}
+.hero .big{font-size:48px;font-weight:800;line-height:1}
+.mon{display:flex;align-items:center;gap:4px}.mon button{background:transparent;color:inherit;min-width:40px;padding:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stats div{border-top:1px solid color-mix(in srgb,var(--bg) 30%,transparent);padding-top:6px}
+.stats b{display:block;font-size:18px}.stats span{font-size:13px;opacity:.75}
+.acc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.acc button{background:var(--bg);border-radius:10px;padding:10px;text-align:start;display:block;min-height:0}.acc b{display:block;font-size:18px}
+.banner{background:var(--acc);color:#fff;border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.banner button{background:#fff;color:#000;font-weight:700}
+</style>
+<div id="v-home">
+  <div id="firstRun"></div>
+  <div class="hero">
+    <div class="row"><span style="opacity:.75;font-size:14px">Left this month</span><div class="mon"><button id="prev" aria-label="Previous month">‹</button><b id="monLbl"></b><button id="next" aria-label="Next month">›</button></div></div>
+    <div class="big" id="left">$0</div>
+    <div class="stats"><div><b id="sIn">$0</b><span>Earned</span></div><div><b id="sOut">$0</b><span>Spent</span></div><div><b id="sSav">$0</b><span id="sSavL">Saved</span></div></div>
+  </div>
+  <div id="banners"></div>
+  <section><h2>Coming up</h2><div id="dueList" class="list"></div></section>
+  <section><div class="row"><h2>Accounts</h2><span class="mute">Tap to set starting balances</span></div><div id="accList" class="acc"></div></section>
+  <section id="goalSec"><h2>Goals</h2><div id="goalList"></div></section>
+  <section><h2>This month</h2><div id="txList" class="list"></div></section>
+</div>
+
+<!-- ADD -->
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg button{font-weight:700;background:transparent}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.amt{display:flex;align-items:center;border-bottom:2px solid var(--ink);margin:14px 0 4px}.amt span{font-size:32px;font-weight:800}
+.amt input{border:0;background:transparent;font-size:38px;font-weight:800;padding:6px 4px}.amt input:focus-visible{outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips button{font-size:15px;min-height:40px;border-radius:20px}
+.chips button[aria-pressed=true]{background:var(--acc);color:#fff}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.f label{display:grid;gap:4px;font-size:13px;color:var(--mute)}.f .w{grid-column:1/-1}
+#msg{min-height:20px;margin-top:8px}
+</style>
+<section id="v-add" hidden>
+  <h2 id="addTitle">Add a money movement</h2>
+  <div class="seg" role="group" aria-label="Direction">
+    <button data-dir="out" aria-pressed="true">Money out</button><button data-dir="in" aria-pressed="false">Money in</button><button data-dir="tr" aria-pressed="false">Transfer</button>
+  </div>
+  <div class="amt"><span>$</span><input id="amount" inputmode="decimal" placeholder="0.00" aria-label="Amount in US dollars"></div>
+  <div class="chips" id="chips" role="group" aria-label="Category"></div>
+  <div class="f">
+    <label class="w">What is it?<input id="desc" placeholder="e.g. OK Mart weekly shop"></label>
+    <label>Date it happened<input id="date" type="date"></label>
+    <label id="lFrom"><span>From account</span><select id="fromAcc"></select><input id="fromTxt" placeholder="Who paid you" hidden></label>
+    <label id="lTo" class="w"><span>To</span><input id="toTxt" placeholder="Shop, person or company"><select id="toAcc" hidden></select></label>
+  </div>
+  <button class="pri full" id="save" style="min-height:52px;font-size:18px">Save</button>
+  <button class="full" id="cancelEdit" hidden>Cancel edit</button>
+  <div id="msg" class="mute" aria-live="polite"></div>
+</section>
+
+<!-- BUDGET -->
+<section id="v-plan" hidden>
+  <div class="row"><h2>Monthly budget</h2><button id="editPlan">Edit</button></div>
+  <div class="mute" id="planTot"></div>
+  <div id="budList"></div>
+  <h3>Bills &amp; subscriptions</h3>
+  <div id="billList" class="list"></div>
+  <h3>Monthly savings plan</h3>
+  <div id="savPlan"></div>
+</section>
+
+<!-- OWED -->
+<section id="v-owed" hidden>
+  <h2>Owed to me</h2><div id="owedIn"></div>
+  <h2 style="margin-top:22px">I owe</h2><div id="owedOut"></div>
+  <div id="houseWrap"><h2 style="margin-top:22px" id="houseH"></h2><div id="house"></div></div>
+</section>
+
+<!-- REPORT -->
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:start}th{font-size:13px;color:var(--mute);font-weight:500}td.n,th.n{text-align:end;white-space:nowrap}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi div{background:var(--bg);border-radius:10px;padding:10px}.kpi b{display:block;font-size:20px}
+</style>
+<section id="v-report" hidden>
+  <div class="row"><h2>Month-end report</h2><div class="mon"><button id="rPrev" aria-label="Previous month">‹</button><b id="rLbl"></b><button id="rNext" aria-label="Next month">›</button></div></div>
+  <div id="report"></div>
+  <button class="full" id="copyRep">Copy report as text</button>
+</section>
+
+<!-- SETTINGS -->
+<section id="v-set" hidden>
+  <h2>Backup</h2>
+  <div class="mute" id="bkInfo"></div>
+  <button class="pri full" id="bkSave">Save a backup file</button>
+  <label class="full" style="display:block"><span class="mute">Restore or load a setup file (.json)</span><input type="file" id="bkLoad" accept=".json,application/json" style="padding-top:8px"></label>
+  <div id="bkMsg" class="mute" aria-live="polite" style="margin-top:6px"></div>
+
+  <h2 style="margin-top:24px">Starting balances</h2>
+  <div class="mute">What each account held on this date. Everything logged from then on is added or taken off.</div>
+  <div id="openList" class="f" style="margin-top:10px"></div>
+  <button class="pri full" id="saveOpen">Save balances</button>
+  <div class="mute" id="setMsg" style="margin-top:6px"></div>
+
+  <h2 style="margin-top:24px">Import entries (CSV)</h2>
+  <div class="mute">Paste rows with columns Date, Direction, Category, Amount, Description, From, To. Use this to bring over entries from the Claude version (its “Copy all entries as CSV” button).</div>
+  <textarea id="csvIn" class="full" placeholder="Date,Direction,Category,Amount USD,Description,From,To"></textarea>
+  <button class="full" id="csvGo">Import</button>
+  <div id="csvMsg" class="mute" aria-live="polite"></div>
+
+  <h2 style="margin-top:24px">Export</h2>
+  <button class="full" id="copyCsv">Copy all entries as CSV</button>
+  <div class="mute" style="margin-top:14px">Your data is stored only on this device. Save a backup file regularly and keep it in Files or iCloud Drive.</div>
+</section>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:transparent;font-size:13px;font-weight:700;min-height:48px;padding:0 2px}
+nav button[aria-current=page]{color:var(--acc)}
+nav .addB{background:var(--acc);color:#fff;border-radius:12px;margin:0 4px}
+</style>
+</main>
+<nav aria-label="Sections">
+  <button data-v="home" aria-current="page">Home</button>
+  <button data-v="plan">Budget</button>
+  <button data-v="add" class="addB">+ Add</button>
+  <button data-v="owed">Owed</button>
+  <button data-v="report">Report</button>
+</nav>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r2=n=>Math.round((parseFloat(n)||0)*100)/100;
+const money=n=>{n=r2(n);return (n<0?"−$":"$")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:Math.abs(n)%1?2:0,maximumFractionDigits:2})};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const ML=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const mLabel=m=>ML[+m.slice(5,7)-1]+" "+m.slice(0,4);
+const dLabel=d=>d?(+d.slice(8))+" "+ML[+d.slice(5,7)-1]+" "+d.slice(0,4):"date not recorded";
+const shiftM=(m,k)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+k,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- generic defaults (personal setup comes from a setup file) ---------- */
+const DEFAULTS={
+  accts:[["bank","Bank"],["cash","Cash"],["sav","Savings"]],
+  cats:{reg:["Salary"],irr:["Extra income"],rec:[],spend:["Groceries","Food & eating out","Toiletries","Airtime & data","Utilities","Subscriptions","Transport","Unplanned"],debt:[],pass:[]},
+  open:{date:today(),bal:{}},
+  budget:{"Groceries":80,"Food & eating out":50,"Airtime & data":30,"Utilities":30,"Transport":50,"Unplanned":0},
+  bills:[],savePlan:{sav:0},goals:[{acc:"sav",name:"Savings",target:1000}],
+  obs:{},house:null,salary:0,income:0,target:.75
+};
+
+/* ---------- storage ---------- */
+const KEY="mymoney_v1";
+let tx={},cfg=clone(DEFAULTS),meta={lastBackup:null,setup:false};
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){tx=d.tx||{};cfg={...clone(DEFAULTS),...(d.cfg||{})};meta={...meta,...(d.meta||{})}}}catch(e){}}
+let saveOk=true;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({v:1,tx,cfg,meta}));saveOk=true}catch(e){saveOk=false;alertBox("Couldn't save on this device. Free some storage, then save a backup file.")}}
+function alertBox(t){$("banners").innerHTML=`<div class="banner"><span>${esc(t)}</span></div>`}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+load();
+
+/* ---------- derived lists ---------- */
+const C=()=>cfg.cats;
+const EARN=()=>[...C().reg,...C().irr];
+const accName=id=>(cfg.accts.find(a=>a[0]===id)||[0,id||"?"])[1];
+const isSpend=t=>t.dir==="out"&&!C().pass.includes(t.cat)&&!C().debt.includes(t.cat);
+const catOf=t=>C().spend.includes(t.cat)?t.cat:(C().spend.includes("Unplanned")?"Unplanned":t.cat);
+const obOfCat=c=>Object.keys(cfg.obs).find(k=>cfg.obs[k].cat===c);
+const savAccts=()=>Object.keys(cfg.savePlan||{});
+const billDue=(b,m)=>{if(!b.on)return false;const e=+b.every||1;if(e===1)return true;const a=b.anchor||m;const k=(+m.slice(0,4)*12+ +m.slice(5,7))-(+a.slice(0,4)*12+ +a.slice(5,7));return k>=0&&k%e===0};
+const budgetFor=(c,m)=>{const bs=cfg.bills.filter(b=>(b.cat||"Subscriptions")===c);return bs.length?r2(bs.filter(b=>billDue(b,m)).reduce((s,b)=>s+(+b.amt||0),0)):(+cfg.budget[c]||0)};
+const spendBudget=m=>r2(C().spend.reduce((s,c)=>s+budgetFor(c,m),0));
+
+/* ---------- state ---------- */
+let month=today().slice(0,7),rMonth=shiftM(month,-1),dir="out",cat="",editId=null,sureDel=null,editPlan=false,pendingBill=null;
+
+/* ---------- calculations ---------- */
+const all=()=>Object.values(tx);
+const inMonth=m=>all().filter(t=>t.date&&t.date.slice(0,7)===m);
+const sum=(l,f)=>r2(l.filter(f).reduce((s,t)=>s+(+t.amt||0),0));
+function monthStats(m){const L=inMonth(m),SA=savAccts();
+  const earned=sum(L,t=>t.dir==="in"&&EARN().includes(t.cat));
+  const spent=sum(L,isSpend),debt=sum(L,t=>t.dir==="out"&&C().debt.includes(t.cat));
+  const salary=sum(L,t=>t.dir==="in"&&t.cat===C().reg[0]);
+  const saved=r2(sum(L,t=>t.dir==="tr"&&SA.includes(t.to)&&!SA.includes(t.from))-sum(L,t=>t.dir==="tr"&&SA.includes(t.from)&&!SA.includes(t.to)));
+  return {L,earned,spent,debt,salary,saved,rate:salary?saved/salary:null}}
+function balances(){const b={};cfg.accts.forEach(([id])=>b[id]=+(cfg.open.bal||{})[id]||0);
+  for(const t of all()){if(t.date&&cfg.open.date&&t.date<cfg.open.date)continue;const a=+t.amt||0;
+    if(t.dir==="in"&&t.to)b[t.to]=(b[t.to]||0)+a;
+    if(t.dir==="out"&&t.from)b[t.from]=(b[t.from]||0)-a;
+    if(t.dir==="tr"){if(t.from)b[t.from]=(b[t.from]||0)-a;if(t.to)b[t.to]=(b[t.to]||0)+a}}
+  return b}
+function obState(id){const o=cfg.obs[id];const pays=all().filter(t=>t.cat===o.cat).sort((a,b)=>a.date.localeCompare(b.date));
+  const paid=r2((+o.paidBefore||0)+pays.reduce((s,t)=>s+(+t.amt||0),0));return {o,pays,paid,left:r2((+o.total||0)-paid)}}
+
+/* ---------- navigation ---------- */
+function show(v){for(const s of ["home","add","plan","owed","report","set"])$("v-"+s).hidden=s!==v;
+  document.querySelectorAll("nav button").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  if(v!=="add")$("msg").textContent="";scrollTo(0,0);render()}
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.v==="add"&&!editId)resetForm();show(b.dataset.v)};
+$("gear").onclick=()=>show("set");
+
+function render(){renderHome();renderPlan();renderOwed();renderReport();renderSet()}
+
+/* ---------- home ---------- */
+function renderHome(){
+  $("monLbl").textContent=mLabel(month);
+  const s=monthStats(month);$("left").textContent=money(s.earned-s.spent-s.saved-s.debt);
+  $("sIn").textContent=money(s.earned);$("sOut").textContent=money(s.spent);
+  $("sSav").textContent=money(s.saved)+(s.rate!==null?" · "+Math.round(s.rate*100)+"%":"");
+  $("sSavL").textContent=cfg.salary?`Saved · % of salary (target ${Math.round(cfg.target*100)}%)`:"Saved";
+  $("firstRun").innerHTML=meta.setup||all().length?"":`<div class="banner"><span>New here? Load your setup file in Settings to fill in your accounts, budget and debts.</span><button id="goSet">Settings</button></div>`;
+  const gs=$("goSet");if(gs)gs.onclick=()=>show("set");
+  const bn=[],lm=shiftM(today().slice(0,7),-1);
+  if(inMonth(lm).length)bn.push(`<div class="banner"><span><b>${esc(mLabel(lm))}</b> report is ready</span><button data-rep="${lm}">Open</button></div>`);
+  const days=meta.lastBackup?Math.floor((Date.now()-meta.lastBackup)/864e5):null;
+  if(all().length&&(days===null||days>=14))bn.push(`<div class="banner"><span>${days===null?"No backup yet.":"Last backup "+days+" days ago."} Your data lives only on this phone.</span><button data-bk="1">Back up</button></div>`);
+  if(saveOk)$("banners").innerHTML=bn.join("");
+  const cm=today().slice(0,7),L=inMonth(cm);
+  const due=cfg.bills.filter(b=>billDue(b,cm)).map(b=>({b,paid:L.some(t=>t.bill===b.id),day:+b.day||1})).sort((a,b)=>a.day-b.day);
+  const obDue=Object.keys(cfg.obs).map(id=>({id,...obState(id)})).filter(x=>x.o.due&&x.left>0).sort((a,b)=>a.o.due.localeCompare(b.o.due));
+  $("dueList").innerHTML=(due.map(({b,paid,day})=>`<div><span>${esc(b.name)} <span class="mute">· ${day} ${ML[+cm.slice(5)-1]}</span></span><span class="r">${paid?'<span class="in b">Paid</span>':`<b>${money(b.amt)}</b> <button data-pay="${esc(b.id)}" style="min-height:36px;margin-inline-start:6px">Pay</button>`}</span></div>`).join("")+
+    obDue.map(x=>`<div><span>${esc(x.o.name)} <span class="mute">· due ${esc(dLabel(x.o.due))}</span></span><b class="r">${money(x.left)}</b></div>`).join(""))||`<div class="mute">Nothing due.</div>`;
+  const bal=balances();
+  $("accList").innerHTML=cfg.accts.map(([id,n])=>`<button data-accset="1"><span class="mute">${esc(n)}</span><b>${money(bal[id]||0)}</b></button>`).join("");
+  $("goalSec").hidden=!cfg.goals.length;
+  $("goalList").innerHTML=cfg.goals.map(g=>{const v=bal[g.acc]||0,t=+g.target||0,p=t?Math.max(0,Math.min(100,v/t*100)):0;
+    return `<div style="margin-bottom:12px"><div class="row"><b>${esc(g.name)}</b><span class="mute">${money(v)} of ${money(t)} · ${money(Math.max(0,t-v))} to go</span></div><div class="bar"><i style="width:${p}%;background:var(--sav)"></i></div></div>`}).join("");
+  const M=inMonth(month).sort((a,b)=>(b.date+(b.ts||"")).localeCompare(a.date+(a.ts||"")));
+  $("txList").innerHTML=M.length?M.map(txRow).join(""):`<div class="mute">Nothing logged for ${esc(mLabel(month))}.</div>`;
+}
+function txRow(t){const cls=t.dir==="in"?"in":t.dir==="tr"?"tr":"",sg=t.dir==="in"?"+":t.dir==="out"?"−":"⇄ ";
+  const path=t.dir==="in"?`${t.from||"?"} → ${accName(t.to)}`:t.dir==="out"?`${accName(t.from)} → ${t.to||"?"}`:`${accName(t.from)} → ${accName(t.to)}`;
+  return `<div><div><div>${esc(t.desc||t.cat)}</div><div class="mute">${esc(dLabel(t.date))} · ${esc(t.cat||"Transfer")} · ${esc(path)}</div></div>
+  <div class="r"><div class="b ${cls}">${sg}${money(t.amt)}</div><button data-edit="${esc(t.id)}" style="min-height:32px;padding:0 8px;font-size:13px">Edit</button> <button data-del="${esc(t.id)}" style="min-height:32px;padding:0 8px;font-size:13px${sureDel===t.id?";background:var(--acc);color:#fff":""}">${sureDel===t.id?"Sure?":"✕"}</button></div></div>`}
+$("prev").onclick=()=>{month=shiftM(month,-1);renderHome()};$("next").onclick=()=>{month=shiftM(month,1);renderHome()};
+
+document.addEventListener("click",e=>{
+  const g=k=>e.target.closest(k);
+  let el;
+  if(el=g("[data-del]")){const id=el.dataset.del;if(sureDel!==id){sureDel=id;renderHome();setTimeout(()=>{if(sureDel===id){sureDel=null;renderHome()}},4000);return}
+    sureDel=null;delete tx[id];persist();render();return}
+  if(el=g("[data-edit]")){const t=tx[el.dataset.edit];if(!t)return;resetForm();editId=t.id;setDir(t.dir);cat=t.cat||cat;renderChips();
+    $("amount").value=t.amt;$("desc").value=t.desc||"";$("date").value=t.date||today();
+    if(t.dir==="in"){$("fromTxt").value=t.from||"";$("toAcc").value=t.to}else if(t.dir==="out"){$("fromAcc").value=t.from;$("toTxt").value=t.to||""}else{$("fromAcc").value=t.from;$("toAcc").value=t.to}
+    $("addTitle").textContent="Edit entry";$("cancelEdit").hidden=false;show("add");return}
+  if(el=g("[data-pay]")){const b=cfg.bills.find(x=>x.id===el.dataset.pay);if(!b)return;resetForm();setDir("out");cat=b.cat||"Subscriptions";renderChips();
+    $("amount").value=b.amt;$("desc").value=b.name;$("toTxt").value=b.name;if(b.acc)$("fromAcc").value=b.acc;pendingBill=b.id;show("add");return}
+  if(el=g("[data-rep]")){rMonth=el.dataset.rep;show("report");return}
+  if(el=g("[data-bk]")){show("set");return}
+  if(g("[data-accset]")){show("set");return}
+});
+
+/* ---------- add form ---------- */
+function fillAccts(){const o=cfg.accts.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join("");$("fromAcc").innerHTML=o;$("toAcc").innerHTML=o}
+function catsFor(d){return d==="in"?[...EARN(),...C().rec]:d==="out"?[...C().spend,...C().debt,...C().pass]:[]}
+function renderChips(){const c=catsFor(dir);$("chips").hidden=!c.length;if(c.length&&!c.includes(cat))cat=c[0];
+  $("chips").innerHTML=c.map(x=>`<button data-c="${esc(x)}" aria-pressed="${x===cat}">${esc(x)}</button>`).join("")}
+function setDir(d){dir=d;document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dir===d));
+  const lf=$("lFrom").firstElementChild,lt=$("lTo").firstElementChild;
+  if(d==="in"){lf.textContent="From (who paid you)";$("fromAcc").hidden=true;$("fromTxt").hidden=false;lt.textContent="Into account";$("toTxt").hidden=true;$("toAcc").hidden=false}
+  else if(d==="out"){lf.textContent="Paid from account";$("fromAcc").hidden=false;$("fromTxt").hidden=true;lt.textContent="Paid to";$("toTxt").hidden=false;$("toAcc").hidden=true}
+  else{lf.textContent="From account";$("fromAcc").hidden=false;$("fromTxt").hidden=true;lt.textContent="To account";$("toTxt").hidden=true;$("toAcc").hidden=false;
+    if($("toAcc").value===$("fromAcc").value){const s=savAccts()[0]||(cfg.accts[1]||[])[0];if(s)$("toAcc").value=s}}
+  renderChips()}
+document.querySelector(".seg").onclick=e=>{const b=e.target.closest("button");if(b)setDir(b.dataset.dir)};
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;renderChips();
+  const hint=(cfg.payees||{})[cat];if(hint){if(dir==="in"&&!$("fromTxt").value)$("fromTxt").value=hint;if(dir==="out"&&!$("toTxt").value)$("toTxt").value=hint}
+  const acc=(cfg.catAcc||{})[cat];if(acc&&dir==="in")$("toAcc").value=acc};
+function resetForm(){editId=null;pendingBill=null;fillAccts();["amount","desc","fromTxt","toTxt"].forEach(i=>$(i).value="");$("date").value=today();
+  $("addTitle").textContent="Add a money movement";$("cancelEdit").hidden=true;setDir(dir)}
+$("cancelEdit").onclick=()=>{resetForm();show("home")};
+$("save").onclick=()=>{
+  const m=t=>{$("msg").textContent=t};
+  const amt=r2(String($("amount").value).replace(/[^0-9.]/g,""));
+  if(!(amt>0)){m("Enter an amount.");$("amount").focus();return}
+  const desc=$("desc").value.trim();if(!desc){m("Say what it is.");$("desc").focus();return}
+  const date=$("date").value;if(!date){m("Pick the date it happened.");return}
+  let from,to;
+  if(dir==="in"){from=$("fromTxt").value.trim();to=$("toAcc").value;if(!from){m("Who paid you?");$("fromTxt").focus();return}}
+  else if(dir==="out"){from=$("fromAcc").value;to=$("toTxt").value.trim();if(!to){m("Who did you pay?");$("toTxt").focus();return}}
+  else{from=$("fromAcc").value;to=$("toAcc").value;if(from===to){m("Pick two different accounts.");return}}
+  const id=editId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),prev=tx[id]||{};
+  const t={id,dir,cat:dir==="tr"?"Transfer":cat,amt,date,desc,from,to,ts:prev.ts||new Date().toISOString()};
+  if(pendingBill||prev.bill)t.bill=pendingBill||prev.bill;
+  tx[id]=t;persist();
+  const wasEdit=!!editId;resetForm();month=date.slice(0,7);render();
+  if(wasEdit)show("home");else m((saveOk?"Saved ":"Not saved: ")+money(amt)+" · "+t.cat);
+};
+
+/* ---------- budget ---------- */
+function renderPlan(){
+  const cm=today().slice(0,7),L=inMonth(cm),tot=spendBudget(cm),sp=Object.values(cfg.savePlan||{}).reduce((s,v)=>s+(+v||0),0);
+  $("planTot").innerHTML=`<b>Spending ${money(tot)}</b> + <b>saving ${money(sp)}</b> = ${money(tot+sp)}${cfg.income?` of ${money(cfg.income)} income`:""}.`+
+    (cfg.salary?` Saving ${Math.round(sp/cfg.salary*100)}% of your ${money(cfg.salary)} salary (target ${Math.round(cfg.target*100)}% = ${money(cfg.salary*cfg.target)}).`:"")+` Showing ${mLabel(cm)}.`;
+  $("editPlan").textContent=editPlan?"Done":"Edit";
+  $("budList").innerHTML=C().spend.map(c=>{const b=budgetFor(c,cm),s=sum(L,t=>isSpend(t)&&catOf(t)===c),fixed=cfg.bills.some(x=>(x.cat||"Subscriptions")===c),p=b?Math.min(100,s/b*100):(s?100:0);
+    const col=s>b?"var(--acc)":(b&&s>=.9*b?"var(--warn)":"var(--ink)");
+    return `<div style="margin:10px 0"><div class="row"><span>${esc(c)}${fixed?' <span class="mute">· from bills</span>':""}</span>${editPlan&&!fixed?`<input data-bud="${esc(c)}" inputmode="decimal" value="${+cfg.budget[c]||0}" style="width:96px;text-align:end;min-height:36px" aria-label="Budget for ${esc(c)}">`:`<span class="mute ${s>b?"over b":""}">${money(s)} / ${money(b)}</span>`}</div><div class="bar"><i style="width:${p}%;background:${col}"></i></div></div>`}).join("");
+  $("billList").innerHTML=cfg.bills.length?cfg.bills.map((b,i)=>editPlan?
+    `<div><span><label class="row" style="justify-content:flex-start"><input type="checkbox" data-bon="${i}" ${b.on?"checked":""} style="width:22px;min-height:22px"> ${esc(b.name)}</label></span><span class="row"><input data-bamt="${i}" inputmode="decimal" value="${b.amt}" style="width:80px;text-align:end;min-height:36px" aria-label="${esc(b.name)} amount"><input data-bday="${i}" inputmode="numeric" value="${b.day}" style="width:56px;text-align:end;min-height:36px" aria-label="${esc(b.name)} day of month"></span></div>`:
+    `<div><span>${esc(b.name)} <span class="mute">· day ${b.day}${b.every>1?" · every "+b.every+" months":""}${b.on?"":" · not started"}</span></span><b class="r">${money(b.amt)}</b></div>`).join("")+(editPlan?`<div class="mute">Tick = active · amount · day of month charged</div>`:""):`<div class="mute">No bills set up.</div>`;
+  $("savPlan").innerHTML=savAccts().map(id=>{const s=sum(L,t=>t.dir==="tr"&&t.to===id);
+    return `<div class="row" style="margin:8px 0"><span>To ${esc(accName(id))}</span>${editPlan?`<input data-sp="${esc(id)}" inputmode="decimal" value="${cfg.savePlan[id]}" style="width:96px;text-align:end;min-height:36px">`:`<span class="mute">${money(s)} / ${money(cfg.savePlan[id])}</span>`}</div>`}).join("")+
+    (editPlan?cfg.goals.map((g,i)=>`<div class="row" style="margin:8px 0"><span>Goal: ${esc(g.name)}</span><input data-goal="${i}" inputmode="decimal" value="${g.target}" style="width:96px;text-align:end;min-height:36px"></div>`).join(""):"");
+}
+$("editPlan").onclick=()=>{
+  if(editPlan){const c=clone(cfg);
+    document.querySelectorAll("[data-bud]").forEach(i=>c.budget[i.dataset.bud]=Math.max(0,r2(i.value)));
+    document.querySelectorAll("[data-bamt]").forEach(i=>c.bills[+i.dataset.bamt].amt=Math.max(0,r2(i.value)));
+    document.querySelectorAll("[data-bday]").forEach(i=>c.bills[+i.dataset.bday].day=Math.min(31,Math.max(1,parseInt(i.value)||1)));
+    document.querySelectorAll("[data-bon]").forEach(i=>c.bills[+i.dataset.bon].on=i.checked);
+    document.querySelectorAll("[data-sp]").forEach(i=>c.savePlan[i.dataset.sp]=Math.max(0,r2(i.value)));
+    document.querySelectorAll("[data-goal]").forEach(i=>c.goals[+i.dataset.goal].target=Math.max(0,r2(i.value)));
+    cfg=c;persist()}
+  editPlan=!editPlan;renderPlan();renderHome()};
+
+/* ---------- owed ---------- */
+function obCard(id){const {o,pays,paid,left}=obState(id);const p=o.total?Math.min(100,paid/o.total*100):0;
+  return `<div class="card" style="background:var(--bg)"><div class="row"><b>${esc(o.name)}</b><b class="${o.dir==="in"?"in":"over"}">${money(left)} ${o.dir==="in"?"to come":"to pay"}</b></div>
+  <div class="bar" style="background:var(--panel)"><i style="width:${p}%;background:${o.dir==="in"?"var(--good)":"var(--sav)"}"></i></div>
+  <div class="mute" style="margin-top:6px">${money(paid)} of ${money(o.total)} ${o.dir==="in"?"received":"paid"}. ${esc(o.note||"")}</div>
+  ${o.parts?`<div class="mute">${o.parts.map(x=>esc(x[0])+": "+money(x[1])).join(" · ")}</div>`:""}
+  <label class="mute" style="display:grid;gap:4px;margin-top:8px">Due date<input type="date" data-due="${esc(id)}" value="${esc(o.due||"")}"></label>
+  ${pays.length?`<div class="list" style="margin-top:8px">${pays.map(t=>`<div><span>${esc(dLabel(t.date))} <span class="mute">· ${esc(t.desc)}</span></span><b class="r">${money(t.amt)}</b></div>`).join("")}</div>`:""}
+  <div class="mute" style="margin-top:6px">Log a payment under “${esc(o.cat)}” and it shows here.</div></div>`}
+function renderOwed(){const ids=Object.keys(cfg.obs);
+  $("owedIn").innerHTML=ids.filter(i=>cfg.obs[i].dir==="in").map(obCard).join("")||`<div class="mute">Nothing set up.</div>`;
+  $("owedOut").innerHTML=ids.filter(i=>cfg.obs[i].dir==="out").map(obCard).join("")||`<div class="mute">Nothing set up.</div>`;
+  const h=cfg.house;$("houseWrap").hidden=!h;if(!h)return;
+  $("houseH").textContent=h.name;
+  const spent=sum(all(),t=>t.dir==="out"&&t.cat===h.outCat),back=sum(all(),t=>t.dir==="in"&&t.cat===h.inCat);
+  $("house").innerHTML=`<div class="list"><div><span>Spent from my money</span><b class="r">${money(spent)}</b></div><div><span>Reimbursed (${esc(h.inCat)})</span><b class="r">${money(back)}</b></div><div><span>${spent>=back?"Still to be reimbursed":"Reimbursed ahead"}</span><b class="r ${spent>back?"over":"in"}">${money(Math.abs(spent-back))}</b></div></div><div class="mute">Kept out of the personal budget.</div>`;
+}
+document.addEventListener("change",e=>{const i=e.target.closest("[data-due]");if(!i)return;cfg.obs[i.dataset.due].due=i.value;persist();renderHome()});
+
+/* ---------- report ---------- */
+function buildReport(m){const s=monthStats(m),L=s.L;
+  const rows=C().spend.map(c=>({c,b:budgetFor(c,m),a:sum(L,t=>isSpend(t)&&catOf(t)===c)})).filter(x=>x.b||x.a);
+  const extra=sum(L,t=>isSpend(t)&&!C().spend.includes(catOf(t)));if(extra)rows.push({c:"Other",b:0,a:extra});
+  const grp=list=>list.map(c=>({c,a:sum(L,t=>t.dir==="in"&&t.cat===c)})).filter(x=>x.a);
+  const sav=savAccts().map(id=>({n:accName(id),plan:+cfg.savePlan[id]||0,a:sum(L,t=>t.dir==="tr"&&t.to===id)}));
+  const house=cfg.house?sum(L,t=>t.cat===cfg.house.outCat):0;
+  return {s,rows,reg:grp(C().reg),irr:grp(C().irr),rec:grp(C().rec),sav,house,over:rows.filter(x=>x.a>x.b).sort((a,b)=>(b.a-b.b)-(a.a-a.b)),n:L.length}}
+function renderReport(){
+  $("rLbl").textContent=mLabel(rMonth);const R=buildReport(rMonth),s=R.s;
+  if(!R.n){$("report").innerHTML=`<div class="mute" style="margin-top:10px">Nothing logged for ${esc(mLabel(rMonth))}.</div>`;return}
+  const tb=R.rows.reduce((a,x)=>a+x.b,0),ta=R.rows.reduce((a,x)=>a+x.a,0),left=s.earned-s.spent-s.saved-s.debt;
+  const tab=(h,l,empty)=>`<h3>${h}</h3><table>${l.map(x=>`<tr><td>${esc(x.c)}</td><td class="n">${money(x.a)}</td></tr>`).join("")||`<tr><td class="mute">${empty}</td></tr>`}</table>`;
+  $("report").innerHTML=`<div class="kpi" style="margin-top:10px"><div><span class="mute">Earned</span><b>${money(s.earned)}</b></div><div><span class="mute">Spent</span><b>${money(s.spent)}</b></div><div><span class="mute">Saved${s.rate!==null?" · "+Math.round(s.rate*100)+"%":""}</span><b>${money(s.saved)}</b></div></div>
+  ${s.rate!==null&&cfg.target?`<p class="${s.rate>=cfg.target?"in":"over"} b">${s.rate>=cfg.target?"Hit":"Missed"} the ${Math.round(cfg.target*100)}% savings target: ${money(s.saved)} saved of ${money(s.salary)} salary (target ${money(s.salary*cfg.target)}).</p>`:""}
+  <p><b>${left>=0?"Surplus":"Shortfall"} of ${money(Math.abs(left))}</b> after spending${s.debt?", debt payments":""} and savings. Spending was ${money(ta)} against a ${money(tb)} budget${R.over.length?`; over on ${R.over.slice(0,3).map(x=>esc(x.c)+" (+"+money(x.a-x.b)+")").join(", ")}`:"; every category within budget"}.</p>
+  <h3>Budget vs actual</h3><table><tr><th>Category</th><th class="n">Budget</th><th class="n">Actual</th><th class="n">Diff</th></tr>
+  ${R.rows.map(x=>`<tr><td>${esc(x.c)}</td><td class="n">${money(x.b)}</td><td class="n">${money(x.a)}</td><td class="n ${x.a>x.b?"over b":""}">${money(x.b-x.a)}</td></tr>`).join("")}
+  <tr><td class="b">Total</td><td class="n b">${money(tb)}</td><td class="n b">${money(ta)}</td><td class="n b ${ta>tb?"over":""}">${money(tb-ta)}</td></tr></table>
+  ${tab("Regular earnings",R.reg,"None logged")}${tab("Business &amp; other income",R.irr,"None this month")}
+  <h3>Savings vs plan</h3><table>${R.sav.map(x=>`<tr><td>${esc(x.n)}</td><td class="n">${money(x.a)} / ${money(x.plan)}</td></tr>`).join("")}</table>
+  ${R.rec.length?tab("Received on money owed to you",R.rec,""):""}
+  ${s.debt?`<h3>Debt payments</h3><table><tr><td>Paid this month</td><td class="n">${money(s.debt)}</td></tr></table>`:""}
+  ${R.house?`<h3>${esc(cfg.house.name)} (kept out of budget)</h3><table><tr><td>Spent this month</td><td class="n">${money(R.house)}</td></tr></table>`:""}`;
+}
+$("rPrev").onclick=()=>{rMonth=shiftM(rMonth,-1);renderReport()};$("rNext").onclick=()=>{rMonth=shiftM(rMonth,1);renderReport()};
+async function copy(text,btn){const l=btn.textContent;try{await navigator.clipboard.writeText(text);btn.textContent="Copied"}catch(e){btn.textContent="Couldn't copy"}setTimeout(()=>btn.textContent=l,2000)}
+$("copyRep").onclick=()=>{const R=buildReport(rMonth),s=R.s;
+  copy([`MONEY REPORT — ${mLabel(rMonth)}`,`Earned ${money(s.earned)} | Spent ${money(s.spent)} | Saved ${money(s.saved)}${s.rate!==null?" ("+Math.round(s.rate*100)+"% of salary)":""} | Debt paid ${money(s.debt)} | Left ${money(s.earned-s.spent-s.saved-s.debt)}`,"","Budget vs actual:",...R.rows.map(x=>`${x.c}: ${money(x.a)} of ${money(x.b)}${x.a>x.b?"  OVER by "+money(x.a-x.b):""}`),"","Savings:",...R.sav.map(x=>`${x.n}: ${money(x.a)} of ${money(x.plan)} planned`),...(R.irr.length?["","Business & other income:",...R.irr.map(x=>`${x.c}: ${money(x.a)}`)]:[]),...(R.rec.length?["","Received:",...R.rec.map(x=>`${x.c}: ${money(x.a)}`)]:[])].join("\n"),$("copyRep"))};
+
+/* ---------- settings: balances, backup, import ---------- */
+function renderSet(){if($("v-set").contains(document.activeElement))return;
+  $("openList").innerHTML=`<label class="w">Balances as of<input type="date" id="openDate" value="${esc(cfg.open.date||today())}"></label>`+cfg.accts.map(([id,n])=>`<label>${esc(n)}<input data-open="${esc(id)}" inputmode="decimal" value="${+(cfg.open.bal||{})[id]||0}"></label>`).join("");
+  $("bkInfo").textContent=`${all().length} entries on this device. `+(meta.lastBackup?`Last backup ${new Date(meta.lastBackup).toLocaleDateString()}.`:"No backup saved yet.")}
+$("saveOpen").onclick=()=>{const c=clone(cfg);c.open.date=$("openDate").value||today();c.open.bal=c.open.bal||{};
+  document.querySelectorAll("[data-open]").forEach(i=>c.open.bal[i.dataset.open]=r2(i.value));cfg=c;persist();$("setMsg").textContent="Saved.";renderHome()};
+$("bkSave").onclick=async()=>{
+  const name=`my-money-backup-${today()}.json`,blob=new Blob([JSON.stringify({app:"my-money",v:1,saved:new Date().toISOString(),tx,cfg},null,1)],{type:"application/json"});
+  let done=false;
+  try{const file=new File([blob],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});done=true}}catch(e){if(e&&e.name==="AbortError"){$("bkMsg").textContent="Backup cancelled.";return}}
+  if(!done){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);done=true}
+  meta.lastBackup=Date.now();persist();$("bkMsg").textContent="Backup made: save it to Files or iCloud Drive.";render()};
+let pendingRestore=null;
+$("bkLoad").onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=="my-money"||!d.cfg)throw 0;
+    const n=Object.keys(d.tx||{}).length;
+    if(!all().length){applyRestore(d);return}
+    pendingRestore=d;$("bkMsg").innerHTML=`This file has ${n} entries and its own settings. Loading it replaces the ${all().length} entries on this phone. <button id="bkYes" class="pri" style="margin-top:6px">Replace</button> <button id="bkNo" style="margin-top:6px">Keep mine</button>`;
+    $("bkYes").onclick=()=>applyRestore(pendingRestore);$("bkNo").onclick=()=>{pendingRestore=null;$("bkMsg").textContent="Nothing changed."}}
+  catch(err){$("bkMsg").textContent="That isn't a My money backup or setup file."}
+  e.target.value=""};
+function applyRestore(d){tx=d.tx||{};cfg={...clone(DEFAULTS),...d.cfg};meta.setup=true;pendingRestore=null;persist();resetForm();$("bkMsg").textContent=`Loaded: ${Object.keys(tx).length} entries, ${cfg.accts.length} accounts, ${Object.keys(cfg.obs).length} debts.`;render()}
+function parseCSV(text){const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===","){row.push(f);f=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=ch}
+  if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+$("csvGo").onclick=()=>{const rows=parseCSV($("csvIn").value);if(!rows.length){$("csvMsg").textContent="Paste some rows first.";return}
+  const byName=n=>{n=String(n||"").trim().toLowerCase();const a=cfg.accts.find(([id,nm])=>nm.toLowerCase()===n||id===n);return a?a[0]:null};
+  let n=0,skip=0;const dm={in:"in",out:"out",tr:"tr",transfer:"tr",income:"in",expense:"out",saving:"tr"};
+  rows.forEach((r,i)=>{if(i===0&&/date/i.test(r[0]))return;
+    const [date,dRaw,c,a,desc,from,to]=r.map(x=>(x||"").trim());const d=dm[(dRaw||"").toLowerCase()];const amt=r2(a);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!d||!(amt>0)){skip++;return}
+    const t={id:"i"+Date.now().toString(36)+i,dir:d,cat:d==="tr"?"Transfer":(c||"Unplanned"),amt,date,desc:desc||c,ts:new Date().toISOString()};
+    if(d==="in"){t.from=from;t.to=byName(to)||cfg.accts[0][0]}else if(d==="out"){t.from=byName(from)||cfg.accts[0][0];t.to=to}else{t.from=byName(from)||cfg.accts[0][0];t.to=byName(to)||cfg.accts[0][0]}
+    tx[t.id]=t;n++});
+  persist();render();$("csvMsg").textContent=`Imported ${n} entries${skip?`, skipped ${skip} rows that weren't valid`:""}.`;$("csvIn").value=""};
+$("copyCsv").onclick=()=>{const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+  const rows=[["Date","Direction","Category","Amount USD","Description","From","To"],...all().sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.dir,t.cat,t.amt,t.desc,t.dir==="in"?t.from:accName(t.from),t.dir==="out"?t.to:accName(t.to)])];
+  copy(rows.map(r=>r.map(q).join(",")).join("\n"),$("copyCsv"))};
+
+/* ---------- boot ---------- */
+resetForm();setDir("out");render();
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+addEventListener("storage",e=>{if(e.key===KEY){load();render()}});
+}
+</script>
+</body>
+</html>
